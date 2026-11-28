@@ -286,7 +286,7 @@ Dokumentacija:
 ### Korak 6: Repository
 
 - **Commitovi:** [`4a7234d`](https://github.com/rvanjek24/RAMPU-koristenje-udaljenih-servisa/commit/4a7234d63db83792b6ebfbeecf837e795eaf7c35) (izrada), [`62b2977`](https://github.com/rvanjek24/RAMPU-koristenje-udaljenih-servisa/commit/62b2977c15e498a7453a3c59c46f90864f965258) (premještanje u Data sloj)
-- **Datoteka:** `Domain/WeatherRepository.swift`
+- **Datoteka:** `Data/WeatherRepository.swift`
 
 Repository spaja **dva mikroservisa u jedan rezultat**:
 
