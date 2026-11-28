@@ -25,21 +25,19 @@ Vrijeme/Vrijeme/
 ├── Data/
 │   ├── Models.swift
 │   ├── APIError.swift
-│   └── WeatherService.swift
-├── Domain/
+│   ├── WeatherService.swift
 │   └── WeatherRepository.swift
 └── Presentation/
     ├── WeatherViewModel.swift
     └── ContentView.swift
 ```
 
-Kod je podijeljen u **tri sloja**, a svaki sloj poziva samo sloj ispod sebe:
+Kod je podijeljen u **dva sloja**, a gornji sloj poziva samo donji:
 
-- **Data** (podatkovni sloj) razgovara sa servisima i pretvara JSON u objekte.
-- **Domain** (poslovni sloj) spaja dva servisa u jedan rezultat i odlučuje što je greška.
+- **Data** (podatkovni sloj) dohvaća podatke i sadrži poslovnu logiku. `WeatherService` je izvor podataka: razgovara sa servisima i pretvara JSON u objekte. `WeatherRepository` spaja podatke iz dva servisa u jedan rezultat i odlučuje što je greška.
 - **Presentation** (prezentacijski sloj) prikazuje podatke. Složen je po obrascu **MVVM**: _View_ (`ContentView`) samo prikazuje ekran, a _ViewModel_ (`WeatherViewModel`) čuva stanje ekrana.
 
-Tako se, na primjer, izgled ekrana može promijeniti bez diranja mrežnog koda. Podjela prati [Googleove preporuke za arhitekturu aplikacija](https://developer.android.com/topic/architecture), a MVVM je najčešći izbor za SwiftUI aplikacije.
+Podjela slojeva prati [Googleov vodič za arhitekturu aplikacija](https://developer.android.com/topic/architecture), koji preporučuje najmanje dva sloja: UI sloj i Data sloj. Treći, **Domain** sloj prema istom je vodiču [neobavezan](https://developer.android.com/topic/architecture/domain-layer). Uvodi se tek za složenu logiku ili za logiku koju koristi više ViewModela, pa ga ova aplikacija nema. Unutar prezentacijskog sloja koristi se MVVM, najčešći obrazac za SwiftUI aplikacije.
 
 ---
 
@@ -55,9 +53,15 @@ Dodan je GitHubov [predložak za Swift](https://github.com/github/gitignore/blob
 
 **Commit:** [`f64b436`](https://github.com/rvanjek24/RAMPU-koristenje-udaljenih-servisa/commit/f64b436c29fc94362432de4b15e1cea6a04ee087)
 
-Projekt je kreiran u Xcodeu kao **iOS App** s imenom `Vrijeme`, sučeljem **SwiftUI** i jezikom **Swift**. Minimalna verzija postavljena je na **iOS 17.6**, jer kasnije koristimo `@Observable`, koji postoji tek od verzije 17.
+Projekt je kreiran u Xcodeu (**File → New → Project**). Na prvom ekranu odabran je predložak **iOS → App**:
+
+![Odabir predloška](Dokumentacija/Slike/01-odabir-predloska.png)
+
+Na sljedećem ekranu projekt je nazvan `Vrijeme`, a odabrani su sučelje **SwiftUI** i jezik **Swift**:
 
 ![Postavke novog projekta](Dokumentacija/Slike/02-postavke-projekta.png)
+
+Minimalna verzija postavljena je na **iOS 17.6** (postavke targeta, **General → Minimum Deployments**), jer kasnije koristimo `@Observable`, koji postoji tek od iOS-a 17.
 
 ### Korak 3: Modeli za JSON odgovore
 
@@ -104,7 +108,43 @@ struct City: Codable {
 - Podaci o gradu nalaze se unutar **NIZA** `results`, pa nam treba i vanjska struktura `GeocodingResponse`. Struktura modela prati strukturu JSON-a.
 - `[City]?` je **opcionalan** (`?`) jer servis ključ `results` uopće ne pošalje kad grad nije pronađen. Bez `?` bi dekodiranje tada javilo grešku.
 
-Na isti način napravljeni su modeli za Forecast servis. Od cijelog odgovora uzimamo samo objekt `current` s trenutnim vremenom:
+Na isti način napravljeni su modeli za Forecast servis. Njegov odgovor za koordinate Zagreba ([otvori u pregledniku](https://api.open-meteo.com/v1/forecast?latitude=45.81&longitude=15.98&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,pressure_msl,wind_speed_10m,weather_code)) izgleda ovako:
+
+```json
+{
+  "latitude": 45.816822,
+  "longitude": 15.986753,
+  "generationtime_ms": 0.179886817932129,
+  "utc_offset_seconds": 0,
+  "timezone": "GMT",
+  "timezone_abbreviation": "GMT",
+  "elevation": 126,
+  "current_units": {
+    "time": "iso8601",
+    "interval": "seconds",
+    "temperature_2m": "°C",
+    "apparent_temperature": "°C",
+    "relative_humidity_2m": "%",
+    "precipitation": "mm",
+    "pressure_msl": "hPa",
+    "wind_speed_10m": "km/h",
+    "weather_code": "wmo code"
+  },
+  "current": {
+    "time": "2026-11-28T22:00",
+    "interval": 900,
+    "temperature_2m": 2.2,
+    "apparent_temperature": -1.5,
+    "relative_humidity_2m": 78,
+    "precipitation": 0,
+    "pressure_msl": 1033.1,
+    "wind_speed_10m": 9.2,
+    "weather_code": 3
+  }
+}
+```
+
+Od cijelog odgovora uzimamo samo objekt `current` s trenutnim vremenom. Vlažnost (`relative_humidity_2m`) servis šalje kao cijeli broj, a dekoder ga bez problema pretvori u `Double`:
 
 ```swift
 struct ForecastResponse: Codable {
@@ -245,7 +285,7 @@ Dokumentacija:
 
 ### Korak 6: Repository
 
-- **Commit:** [`4a7234d`](https://github.com/rvanjek24/RAMPU-koristenje-udaljenih-servisa/commit/4a7234d63db83792b6ebfbeecf837e795eaf7c35)
+- **Commitovi:** [`4a7234d`](https://github.com/rvanjek24/RAMPU-koristenje-udaljenih-servisa/commit/4a7234d63db83792b6ebfbeecf837e795eaf7c35) (izrada), [`62b2977`](https://github.com/rvanjek24/RAMPU-koristenje-udaljenih-servisa/commit/62b2977c15e498a7453a3c59c46f90864f965258) (premještanje u Data sloj)
 - **Datoteka:** `Domain/WeatherRepository.swift`
 
 Repository spaja **dva mikroservisa u jedan rezultat**:
@@ -549,6 +589,8 @@ U polje **Upiši grad** upiše se naziv grada (npr. _Zagreb_) i klikne **Traži*
 - [Apple – SF Symbols](https://developer.apple.com/sf-symbols/)
 - [Android Developers – Guide to app architecture](https://developer.android.com/topic/architecture)
 - [GitHub – Swift.gitignore](https://github.com/github/gitignore/blob/main/Swift.gitignore)
+- [Android Developers – Data layer](https://developer.android.com/topic/architecture/data-layer)
+- [Android Developers – Domain layer](https://developer.android.com/topic/architecture/domain-layer)
 
 ---
 
